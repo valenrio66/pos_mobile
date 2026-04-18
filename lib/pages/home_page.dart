@@ -7,6 +7,7 @@ import 'package:pos_mobile/pages/product_list_page.dart';
 import '../services/dashboard_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pos_mobile/pages/login_page.dart';
+import 'package:pos_mobile/pages/pos_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -38,20 +39,20 @@ class _HomePageState extends State<HomePage> {
       final results = await Future.wait([
         _authService.getProfile(),
         _productService.getProducts(),
-        _dashboardService.getDailySummary(), 
+        _dashboardService.getDailySummary(),
       ]);
 
       setState(() {
         _userData = results[0] as Map<String, dynamic>;
         _products = results[1] as List<dynamic>;
-        _dailySummary = results[2] as Map<String, dynamic>; 
+        _dailySummary = results[2] as Map<String, dynamic>;
         _isLoading = false;
       });
     } catch (e) {
       final errorMsg = e.toString().toLowerCase();
 
-      if (errorMsg.contains('kedaluwarsa') || 
-          errorMsg.contains('sesi habis') || 
+      if (errorMsg.contains('kedaluwarsa') ||
+          errorMsg.contains('sesi habis') ||
           errorMsg.contains('token')) {
         _handleSessionExpired();
       } else {
@@ -67,21 +68,69 @@ class _HomePageState extends State<HomePage> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
 
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Sesi Anda telah habis. Silakan masuk kembali.'),
-          backgroundColor: Colors.red,
-          duration: Duration(seconds: 3),
-        ),
-      );
+    if (!mounted) return;
 
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (context) => const LoginPage()),
-        (route) => false,
-      );
-    }
+    showModalBottomSheet(
+      context: context,
+      isDismissible: false,
+      enableDrag: false,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(32),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.timer_off_outlined,
+              size: 72,
+              color: Colors.orange,
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Sesi Berakhir',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Waktu akses Anda telah habis demi keamanan. Silakan masuk kembali.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey),
+            ),
+            const SizedBox(height: 32),
+            SizedBox(
+              width: double.infinity,
+              height: 55,
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(builder: (context) => const LoginPage()),
+                    (route) => false,
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF1E293B),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: const Text(
+                  'MASUK LAGI',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   // Fungsi helper untuk merubah angka menjadi format Rupiah
@@ -147,8 +196,7 @@ class _HomePageState extends State<HomePage> {
         onRefresh: _initData,
         color: const Color(0xFFFF6D00),
         child: SingleChildScrollView(
-          physics:
-              const AlwaysScrollableScrollPhysics(),
+          physics: const AlwaysScrollableScrollPhysics(),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -323,11 +371,25 @@ class _HomePageState extends State<HomePage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        _buildActionBtn(
-                          context,
-                          'Kasir POS',
-                          Icons.point_of_sale_rounded,
-                          true,
+                        GestureDetector(
+                          onTap: () async {
+                            final isSuccess = await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    PosPage(products: _products),
+                              ),
+                            );
+                            if (isSuccess == true) {
+                              _initData();
+                            }
+                          },
+                          child: _buildActionBtn(
+                            context,
+                            'Kasir POS',
+                            Icons.point_of_sale_rounded,
+                            true,
+                          ),
                         ),
                         _buildActionBtn(
                           context,

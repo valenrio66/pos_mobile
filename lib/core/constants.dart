@@ -1,3 +1,5 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
 class ApiConstants {
-  static const String baseUrl = 'https://pos.valenrio.my.id/api/v1';
+  static String get baseUrl => dotenv.env['BASE_URL'] ?? 'http://localhost:3001/api/v1';
 }
